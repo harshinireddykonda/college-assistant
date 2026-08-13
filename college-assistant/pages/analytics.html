@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics Dashboard - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html" class="active"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>📉 Analytics Dashboard</h1><p class="welcome-text">Complete overview of your academic journey</p></div></div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>CGPA Trend</h3>
+        <div class="chart-container"><canvas id="cgpaChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Attendance Trend</h3>
+        <div class="chart-container"><canvas id="attendanceChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Placement Readiness Breakdown</h3>
+        <div class="chart-container"><canvas id="placementChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Subject Performance</h3>
+        <div class="chart-container"><canvas id="subjectChart"></canvas></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+const user = getCurrentUser();
+
+// CGPA Trend
+new Chart(document.getElementById('cgpaChart'), {
+  type: 'line',
+  data: {
+    labels: user.cgpaHistory.map((_, i) => `Sem ${i + 1}`),
+    datasets: [{ label: 'CGPA', data: user.cgpaHistory, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', tension: 0.4, fill: true }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 10 } } }
+});
+
+// Attendance Trend
+new Chart(document.getElementById('attendanceChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(user.attendanceSubjects),
+    datasets: [{ label: 'Attendance %', data: Object.values(user.attendanceSubjects), backgroundColor: '#16a34a' }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+});
+
+// Placement Readiness Breakdown
+const cgpaScore = Math.round((user.cgpa / 10) * 25);
+const dsaScore = Math.round((user.dsaSkills / 100) * 25);
+const projectsScore = Math.round(Math.min(user.projects / 5, 1) * 20);
+const certScore = Math.round(Math.min(user.certifications / 5, 1) * 15);
+const commScore = Math.round((user.communication / 100) * 15);
+
+new Chart(document.getElementById('placementChart'), {
+  type: 'radar',
+  data: {
+    labels: ['CGPA', 'DSA', 'Projects', 'Certifications', 'Communication'],
+    datasets: [{
+      label: 'Score',
+      data: [cgpaScore, dsaScore, projectsScore, certScore, commScore],
+      borderColor: '#6366f1',
+      backgroundColor: 'rgba(99,102,241,0.2)'
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false }
+});
+
+// Subject Performance
+new Chart(document.getElementById('subjectChart'), {
+  type: 'pie',
+  data: {
+    labels: Object.keys(user.subjects),
+    datasets: [{ data: Object.values(user.subjects), backgroundColor: ['#4f46e5','#6366f1','#818cf8','#a5b4fc','#c7d2fe'] }]
+  },
+  options: { responsive: true, maintainAspectRatio: false }
+});
+</script>
+</body>
+</html>

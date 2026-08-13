@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Chatbot - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html" class="active"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>🤖 AI Chatbot</h1><p class="welcome-text">Ask me anything about academics & career</p></div></div>
+
+    <div class="chat-container">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot">Hi there! 👋 I'm your AI academic assistant. Ask me about CGPA improvement, project ideas, certifications, or placement prep!</div>
+      </div>
+      <div class="quick-questions">
+        <button onclick="askQuick('How can I improve my CGPA?')">How can I improve CGPA?</button>
+        <button onclick="askQuick('Suggest AI projects')">Suggest AI projects</button>
+        <button onclick="askQuick('Best certifications for Data Science')">Best certifications for Data Science</button>
+        <button onclick="askQuick('How to prepare for placements?')">Placement prep tips</button>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chatInput" placeholder="Type your question..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+
+function addMessage(text, sender) {
+  const messages = document.getElementById('chatMessages');
+  const msg = document.createElement('div');
+  msg.className = `chat-msg ${sender}`;
+  msg.textContent = text;
+  messages.appendChild(msg);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addMessage(text, 'user');
+  input.value = '';
+
+  setTimeout(() => {
+    const response = getChatbotResponse(text);
+    addMessage(response, 'bot');
+  }, 400);
+}
+
+function askQuick(question) {
+  document.getElementById('chatInput').value = question;
+  sendMessage();
+}
+</script>
+</body>
+</html>

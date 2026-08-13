@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill Gap Analysis - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html" class="active"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>🧩 Skill Gap Analysis</h1><p class="welcome-text">Compare your current skills against industry targets</p></div></div>
+
+    <div class="form-group" style="max-width:300px; margin-bottom:16px;">
+      <label>Web Development (0-100)</label>
+      <input type="number" id="webDev" min="0" max="100">
+    </div>
+    <div class="form-group" style="max-width:300px; margin-bottom:16px;">
+      <label>Aptitude (0-100)</label>
+      <input type="number" id="aptitude" min="0" max="100">
+    </div>
+    <button class="btn-primary" onclick="update()" style="margin-bottom:16px;">Update</button>
+
+    <div class="card">
+      <div id="skillGapList"></div>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+let user = getCurrentUser();
+
+document.getElementById('webDev').value = user.webDev || 50;
+document.getElementById('aptitude').value = user.aptitude || 50;
+
+function update() {
+  updateCurrentUser({
+    webDev: parseInt(document.getElementById('webDev').value) || 0,
+    aptitude: parseInt(document.getElementById('aptitude').value) || 0
+  });
+  user = getCurrentUser();
+  render();
+}
+
+function render() {
+  const gaps = analyzeSkillGap(user);
+  document.getElementById('skillGapList').innerHTML = gaps.map(g => {
+    const cls = g.gap === 0 ? 'success' : g.gap > 30 ? 'danger' : 'warning';
+    return `
+    <div class="skill-gap-row">
+      <div class="skill-name">${g.skill}</div>
+      <div class="progress-bar"><div class="progress-fill ${cls}" style="width:${g.current}%"></div></div>
+      <div style="width:90px; text-align:right; font-size:13px;" class="text-muted">${g.current}/${g.target}</div>
+      <div style="width:100px; text-align:right;">${g.gap === 0 ? '<span class="badge excellent">On Target</span>' : `<span class="badge ${g.gap > 30 ? 'poor' : 'average'}">Gap: ${g.gap}</span>`}</div>
+    </div>`;
+  }).join('');
+}
+
+render();
+</script>
+</body>
+</html>

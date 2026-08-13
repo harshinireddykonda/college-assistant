@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Placement Readiness - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html" class="active"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>💼 Placement Readiness Analyzer</h1><p class="welcome-text">Check your readiness and get improvement tips</p></div></div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:16px;">Update Your Profile</h3>
+        <div class="form-group"><label>CGPA (0-10)</label><input type="number" id="cgpa" min="0" max="10" step="0.01"></div>
+        <div class="form-group"><label>DSA Skills (0-100)</label><input type="number" id="dsa" min="0" max="100"></div>
+        <div class="form-group"><label>Number of Projects</label><input type="number" id="projects" min="0" max="20"></div>
+        <div class="form-group"><label>Number of Certifications</label><input type="number" id="certs" min="0" max="20"></div>
+        <div class="form-group"><label>Communication Skills (0-100)</label><input type="number" id="comm" min="0" max="100"></div>
+        <button class="btn-primary" onclick="analyze()" style="width:100%;">Analyze Readiness</button>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <h3 style="margin-bottom:16px;">Readiness Score</h3>
+        <div class="chart-container" style="height:200px; width:200px;"><canvas id="scoreChart"></canvas></div>
+        <div style="font-size:36px; font-weight:800; color:var(--primary); margin-top:-130px;" id="scoreText">--</div>
+        <div style="height:90px;"></div>
+        <div id="categoryBadge"></div>
+      </div>
+    </div>
+
+    <div class="section-title">💡 Improvement Suggestions</div>
+    <div class="card">
+      <ul class="suggestion-list" id="suggestions"></ul>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+let user = getCurrentUser();
+
+document.getElementById('cgpa').value = user.cgpa;
+document.getElementById('dsa').value = user.dsaSkills;
+document.getElementById('projects').value = user.projects;
+document.getElementById('certs').value = user.certifications;
+document.getElementById('comm').value = user.communication;
+
+let chartInstance;
+
+function renderChart(score) {
+  if (chartInstance) chartInstance.destroy();
+  const color = score >= 75 ? '#16a34a' : score >= 50 ? '#f59e0b' : '#ef4444';
+  chartInstance = new Chart(document.getElementById('scoreChart'), {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [score, 100 - score],
+        backgroundColor: [color, 'var(--hover-bg)'.includes('var') ? '#e5e7eb' : '#e5e7eb'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '75%',
+      plugins: { legend: { display: false }, tooltip: { enabled: false } }
+    }
+  });
+}
+
+function analyze() {
+  const data = {
+    cgpa: parseFloat(document.getElementById('cgpa').value) || 0,
+    dsaSkills: parseInt(document.getElementById('dsa').value) || 0,
+    projects: parseInt(document.getElementById('projects').value) || 0,
+    certifications: parseInt(document.getElementById('certs').value) || 0,
+    communication: parseInt(document.getElementById('comm').value) || 0
+  };
+
+  updateCurrentUser(data);
+  user = getCurrentUser();
+
+  const score = calculatePlacementScore(user);
+  document.getElementById('scoreText').textContent = score;
+  renderChart(score);
+
+  let badge = '';
+  if (score >= 80) badge = '<span class="badge excellent">Excellent</span>';
+  else if (score >= 60) badge = '<span class="badge good">Good</span>';
+  else if (score >= 40) badge = '<span class="badge average">Average</span>';
+  else badge = '<span class="badge poor">Needs Improvement</span>';
+  document.getElementById('categoryBadge').innerHTML = badge;
+
+  const suggestions = getPlacementSuggestions(user);
+  document.getElementById('suggestions').innerHTML = suggestions.map(s => `<li>✅ ${s}</li>`).join('');
+}
+
+analyze();
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Tracker - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html" class="active"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>📈 Attendance Tracker</h1><p class="welcome-text">Track your subject-wise and overall attendance</p></div></div>
+
+    <div id="alerts"></div>
+
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>Overall Attendance</h3>
+        <div class="value" id="overallAttendance">--</div>
+        <div class="progress-bar"><div class="progress-fill" id="overallBar"></div></div>
+      </div>
+    </div>
+
+    <div class="section-title">Subject-wise Attendance</div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Subject</th><th>Attendance</th><th>Status</th><th>Update</th></tr></thead>
+        <tbody id="subjectTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">📈 Attendance Trend</div>
+    <div class="card">
+      <div class="chart-container"><canvas id="trendChart"></canvas></div>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+let user = getCurrentUser();
+
+function getStatus(att) {
+  if (att >= 75) return { label: 'Good', class: 'success' };
+  if (att >= 65) return { label: 'Warning', class: 'warning' };
+  return { label: 'Critical', class: 'danger' };
+}
+
+function render() {
+  user = getCurrentUser();
+  const subjects = user.attendanceSubjects;
+  const values = Object.values(subjects);
+  const overall = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+
+  document.getElementById('overallAttendance').textContent = overall + '%';
+  const overallBar = document.getElementById('overallBar');
+  overallBar.style.width = overall + '%';
+  const overallStatus = getStatus(overall);
+  overallBar.className = 'progress-fill ' + overallStatus.class;
+
+  // Alerts
+  const lowSubjects = Object.entries(subjects).filter(([_, v]) => v < 75);
+  const alertsDiv = document.getElementById('alerts');
+  if (lowSubjects.length > 0) {
+    alertsDiv.innerHTML = `<div class="alert-box ${overall < 65 ? 'danger' : 'warning'}">⚠️ Low attendance alert: ${lowSubjects.map(([k,v]) => `${k} (${v}%)`).join(', ')}. Minimum 75% required for exam eligibility!</div>`;
+  } else {
+    alertsDiv.innerHTML = '';
+  }
+
+  // Subject table
+  document.getElementById('subjectTableBody').innerHTML = Object.entries(subjects).map(([subject, att]) => {
+    const status = getStatus(att);
+    return `<tr>
+      <td>${subject}</td>
+      <td style="width:200px;">
+        <div class="progress-bar"><div class="progress-fill ${status.class}" style="width:${att}%"></div></div>
+        <span class="text-muted">${att}%</span>
+      </td>
+      <td><span class="badge ${status.class === 'success' ? 'excellent' : status.class === 'warning' ? 'average' : 'poor'}">${status.label}</span></td>
+      <td>
+        <input type="number" min="0" max="100" value="${att}" style="width:70px; padding:4px 8px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text);" onchange="updateAttendance('${subject}', this.value)">
+      </td>
+    </tr>`;
+  }).join('');
+
+  // Trend chart
+  if (window.trendChartInstance) window.trendChartInstance.destroy();
+  window.trendChartInstance = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: Object.keys(subjects),
+      datasets: [{
+        label: 'Attendance %',
+        data: values,
+        borderColor: '#16a34a',
+        backgroundColor: 'rgba(22,163,74,0.1)',
+        tension: 0.3,
+        fill: true
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+  });
+}
+
+function updateAttendance(subject, value) {
+  const val = Math.min(100, Math.max(0, parseInt(value)));
+  user.attendanceSubjects[subject] = val;
+  const values = Object.values(user.attendanceSubjects);
+  const overall = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+  updateCurrentUser({ attendanceSubjects: user.attendanceSubjects, attendance: overall });
+  render();
+}
+
+render();
+</script>
+</body>
+</html>

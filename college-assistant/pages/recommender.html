@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subject Recommender - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html" class="active"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>📚 AI Subject Recommender</h1><p class="welcome-text">Get personalized subject & career recommendations</p></div></div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:16px;">Tell us about yourself</h3>
+        <div class="form-group">
+          <label>Your Interests</label>
+          <textarea id="interests" rows="2" placeholder="e.g. AI, Web Development, Cyber Security"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Your Skills</label>
+          <textarea id="skills" rows="2" placeholder="e.g. Python, JavaScript, SQL"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Previous Marks Average (%)</label>
+          <input type="number" id="marks" min="0" max="100" placeholder="e.g. 75">
+        </div>
+        <button class="btn-primary" onclick="getRecommendations()" style="width:100%;">Get Recommendations</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:16px;">Recommended Subjects</h3>
+        <div id="recommendations">
+          <p class="text-muted">Fill the form and click "Get Recommendations" to see personalized suggestions.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+const user = getCurrentUser();
+document.getElementById('interests').value = user.interests || '';
+document.getElementById('skills').value = user.skills || '';
+document.getElementById('marks').value = user.marks || '';
+
+function getRecommendations() {
+  const interests = document.getElementById('interests').value;
+  const skills = document.getElementById('skills').value;
+  const marks = document.getElementById('marks').value;
+
+  if (!interests && !skills) {
+    alert('Please enter at least your interests or skills.');
+    return;
+  }
+
+  updateCurrentUser({ interests, skills, marks });
+
+  const recs = recommendSubjects(interests, skills, marks);
+  const diffClass = { Easy: 'excellent', Medium: 'average', Hard: 'poor' };
+
+  document.getElementById('recommendations').innerHTML = recs.map(r => `
+    <div class="card" style="margin-bottom:12px; box-shadow:none; border:1px solid var(--border);">
+      <div class="flex-between">
+        <h3 style="font-size:16px; color:var(--text);">${r.subject}</h3>
+        <span class="badge ${diffClass[r.difficulty]}">${r.difficulty}</span>
+      </div>
+      <p class="text-muted mt-12">💼 Career Paths: ${r.career}</p>
+    </div>
+  `).join('');
+}
+
+if (user.interests || user.skills) getRecommendations();
+</script>
+</body>
+</html>

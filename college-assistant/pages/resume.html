@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Analyzer - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html" class="active"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>📄 Resume Analyzer</h1><p class="welcome-text">Paste your resume text to get an instant analysis</p></div></div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:16px;">Paste Resume Text</h3>
+        <div class="form-group">
+          <textarea id="resumeText" rows="14" placeholder="Paste your full resume text here..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="analyze()" style="width:100%;">Analyze Resume</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:16px;">Analysis Result</h3>
+        <div id="resultArea">
+          <p class="text-muted">Paste your resume and click "Analyze Resume" to get your score and feedback.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+
+function analyze() {
+  const text = document.getElementById('resumeText').value.trim();
+  if (text.length < 20) {
+    alert('Please paste a more complete resume text.');
+    return;
+  }
+
+  const result = analyzeResume(text);
+  const category = result.score >= 80 ? 'excellent' : result.score >= 60 ? 'good' : result.score >= 40 ? 'average' : 'poor';
+  const label = result.score >= 80 ? 'Excellent' : result.score >= 60 ? 'Good' : result.score >= 40 ? 'Average' : 'Needs Work';
+
+  document.getElementById('resultArea').innerHTML = `
+    <div style="text-align:center; margin-bottom:20px;">
+      <div style="font-size:48px; font-weight:800; color:var(--primary);">${result.score}/100</div>
+      <span class="badge ${category}">${label}</span>
+    </div>
+    <h3 style="margin-bottom:8px;">Skills Detected</h3>
+    <p class="text-muted" style="margin-bottom:16px;">${result.skillsFound.length > 0 ? result.skillsFound.join(', ') : 'None detected'}</p>
+    <h3 style="margin-bottom:8px;">Sections Found</h3>
+    <p class="text-muted" style="margin-bottom:16px;">${result.sectionsFound.length > 0 ? result.sectionsFound.join(', ') : 'None detected'}</p>
+    <h3 style="margin-bottom:8px;">💡 Suggestions</h3>
+    <ul class="suggestion-list">${result.feedback.map(f => `<li>✅ ${f}</li>`).join('')}</ul>
+  `;
+}
+</script>
+</body>
+</html>

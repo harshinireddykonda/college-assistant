@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Planner - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html" class="active"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>📝 Smart Study Planner</h1><p class="welcome-text">Plan your schedule, set goals, and track tasks</p></div></div>
+
+    <div class="grid grid-3">
+      <div class="card"><h3>Total Tasks</h3><div class="value" id="totalTasks">0</div></div>
+      <div class="card"><h3>Completed</h3><div class="value" id="completedTasks">0</div></div>
+      <div class="card"><h3>Exam Countdown</h3><div class="value" id="examCountdown" style="font-size:20px;">Not set</div></div>
+    </div>
+
+    <div class="section-title">⏰ Exam Date</div>
+    <div class="card">
+      <div class="form-group" style="max-width:300px;">
+        <label>Set Next Exam Date</label>
+        <input type="date" id="examDate" onchange="setExamDate()">
+      </div>
+    </div>
+
+    <div class="section-title">➕ Add Task / Goal</div>
+    <div class="card">
+      <div class="grid grid-3">
+        <div class="form-group"><label>Task Title</label><input type="text" id="taskTitle" placeholder="e.g. Complete DSA module 3"></div>
+        <div class="form-group"><label>Date</label><input type="date" id="taskDate"></div>
+        <div class="form-group"><label>Type</label>
+          <select id="taskType"><option value="daily">Daily Schedule</option><option value="weekly">Weekly Goal</option></select>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addTask()">Add Task</button>
+    </div>
+
+    <div class="section-title">📋 Task List</div>
+    <div class="card">
+      <div id="taskList"></div>
+    </div>
+
+    <div class="section-title">🗓️ Calendar View</div>
+    <div class="card">
+      <div class="flex-between">
+        <button class="btn-secondary" onclick="changeMonth(-1)">← Prev</button>
+        <h3 id="calendarTitle"></h3>
+        <button class="btn-secondary" onclick="changeMonth(1)">Next →</button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+let user = getCurrentUser();
+let viewDate = new Date();
+
+function setExamDate() {
+  const date = document.getElementById('examDate').value;
+  updateCurrentUser({ examDate: date });
+  user = getCurrentUser();
+  renderCountdown();
+}
+
+function renderCountdown() {
+  if (user.examDate) {
+    document.getElementById('examDate').value = user.examDate;
+    const days = Math.ceil((new Date(user.examDate) - new Date()) / (1000 * 60 * 60 * 24));
+    document.getElementById('examCountdown').textContent = days >= 0 ? `${days} days left` : 'Date passed';
+  }
+}
+
+function addTask() {
+  const title = document.getElementById('taskTitle').value.trim();
+  const date = document.getElementById('taskDate').value;
+  const type = document.getElementById('taskType').value;
+  if (!title || !date) { alert('Please enter task title and date.'); return; }
+
+  const tasks = user.tasks || [];
+  tasks.push({ id: Date.now(), title, date, type, completed: false });
+  updateCurrentUser({ tasks });
+  user = getCurrentUser();
+
+  document.getElementById('taskTitle').value = '';
+  document.getElementById('taskDate').value = '';
+  renderAll();
+}
+
+function toggleTask(id) {
+  const tasks = user.tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+  updateCurrentUser({ tasks });
+  user = getCurrentUser();
+  renderAll();
+}
+
+function deleteTask(id) {
+  const tasks = user.tasks.filter(t => t.id !== id);
+  updateCurrentUser({ tasks });
+  user = getCurrentUser();
+  renderAll();
+}
+
+function renderTasks() {
+  const tasks = (user.tasks || []).sort((a, b) => new Date(a.date) - new Date(b.date));
+  document.getElementById('totalTasks').textContent = tasks.length;
+  document.getElementById('completedTasks').textContent = tasks.filter(t => t.completed).length;
+
+  if (tasks.length === 0) {
+    document.getElementById('taskList').innerHTML = '<p class="text-muted">No tasks yet. Add one above!</p>';
+    return;
+  }
+
+  document.getElementById('taskList').innerHTML = tasks.map(t => `
+    <div class="task-item ${t.completed ? 'completed' : ''}">
+      <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask(${t.id})">
+      <div class="task-meta">
+        <span>${t.title} <span class="badge ${t.type === 'weekly' ? 'good' : 'average'}">${t.type === 'weekly' ? 'Weekly Goal' : 'Daily'}</span></span>
+        <div class="task-date">${t.date}</div>
+      </div>
+      <button class="delete-btn" onclick="deleteTask(${t.id})">🗑️</button>
+    </div>
+  `).join('');
+}
+
+function renderCalendar() {
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calendarTitle').textContent = `${monthNames[month]} ${year}`;
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  const tasks = user.tasks || [];
+  let html = '';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => {
+    html += `<div style="text-align:center; font-weight:700; font-size:12px; color:var(--text-muted);">${d}</div>`;
+  });
+
+  for (let i = 0; i < firstDay; i++) html += '<div></div>';
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const isToday = dateStr === todayStr;
+    const dayTasks = tasks.filter(t => t.date === dateStr);
+    html += `<div class="calendar-day ${isToday ? 'today' : ''}">
+      <div class="day-num">${day}</div>
+      ${dayTasks.map(t => `<div class="day-task">${t.title.substring(0,12)}</div>`).join('')}
+    </div>`;
+  }
+
+  document.getElementById('calendarGrid').innerHTML = html;
+}
+
+function changeMonth(delta) {
+  viewDate.setMonth(viewDate.getMonth() + delta);
+  renderCalendar();
+}
+
+function renderAll() {
+  renderTasks();
+  renderCalendar();
+}
+
+renderCountdown();
+renderAll();
+</script>
+</body>
+</html>

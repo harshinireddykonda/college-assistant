@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leaderboard - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html" class="active"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header"><div><h1>🏆 Leaderboard</h1><p class="welcome-text">Ranked by Placement Readiness Score</p></div></div>
+
+    <div class="card">
+      <div id="leaderboardList"></div>
+    </div>
+    <p class="text-muted mt-12">Note: This leaderboard is based on data stored locally in your browser (demo/local-storage based, for showcasing purposes).</p>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+
+const leaderboard = getLeaderboard();
+const medals = ['gold', 'silver', 'bronze'];
+
+document.getElementById('leaderboardList').innerHTML = leaderboard.map((entry, i) => `
+  <div class="leaderboard-row ${entry.isCurrent ? 'current-user' : ''}">
+    <div class="rank ${medals[i] || ''}">${i < 3 ? ['🥇','🥈','🥉'][i] : '#' + (i+1)}</div>
+    <div class="name">${entry.name} ${entry.isCurrent ? '(You)' : ''}</div>
+    <div class="text-muted">CGPA: ${entry.cgpa.toFixed(2)}</div>
+    <div><span class="badge ${entry.placementScore >= 75 ? 'excellent' : entry.placementScore >= 50 ? 'good' : 'average'}">${entry.placementScore}/100</span></div>
+  </div>
+`).join('') || '<p class="text-muted">No data yet.</p>';
+</script>
+</body>
+</html>

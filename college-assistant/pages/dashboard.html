@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - College Assistant</title>
+<link rel="stylesheet" href="../style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <h2>🎓 CollegeAI</h2>
+    <nav>
+      <a href="dashboard.html" class="active"><span>🏠</span><span class="label">Dashboard</span></a>
+      <a href="predictor.html"><span>📊</span><span class="label">CGPA Predictor</span></a>
+      <a href="attendance.html"><span>📈</span><span class="label">Attendance</span></a>
+      <a href="recommender.html"><span>📚</span><span class="label">Subject Recommender</span></a>
+      <a href="placement.html"><span>💼</span><span class="label">Placement Readiness</span></a>
+      <a href="chatbot.html"><span>🤖</span><span class="label">AI Chatbot</span></a>
+      <a href="planner.html"><span>📝</span><span class="label">Study Planner</span></a>
+      <a href="analytics.html"><span>📉</span><span class="label">Analytics</span></a>
+      <a href="resume.html"><span>📄</span><span class="label">Resume Analyzer</span></a>
+      <a href="skillgap.html"><span>🧩</span><span class="label">Skill Gap</span></a>
+      <a href="certificates.html"><span>🏅</span><span class="label">Certificates</span></a>
+      <a href="leaderboard.html"><span>🏆</span><span class="label">Leaderboard</span></a>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p class="welcome-text" id="welcomeText">Welcome back!</p>
+      </div>
+    </div>
+
+    <div class="grid grid-4">
+      <div class="card">
+        <h3>Current CGPA</h3>
+        <div class="value" id="cgpaValue">--</div>
+      </div>
+      <div class="card">
+        <h3>Attendance %</h3>
+        <div class="value" id="attendanceValue">--</div>
+      </div>
+      <div class="card">
+        <h3>Placement Readiness</h3>
+        <div class="value" id="placementValue">--<small>/100</small></div>
+      </div>
+      <div class="card">
+        <h3>Branch / Roll No</h3>
+        <div class="value" id="branchValue" style="font-size:18px;">--</div>
+      </div>
+    </div>
+
+    <div class="section-title">📊 Performance Charts</div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>CGPA Trend</h3>
+        <div class="chart-container"><canvas id="cgpaChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Subject Performance</h3>
+        <div class="chart-container"><canvas id="subjectChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-title">📝 Upcoming Tasks</div>
+    <div class="card">
+      <div id="upcomingTasks">
+        <p class="text-muted">No upcoming tasks. Add some in the Study Planner!</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../script.js"></script>
+<script>
+requireAuth();
+const user = getCurrentUser();
+
+document.getElementById('welcomeText').textContent = `Welcome back, ${user.name}! 👋`;
+document.getElementById('cgpaValue').textContent = user.cgpa.toFixed(2);
+document.getElementById('attendanceValue').textContent = user.attendance + '%';
+document.getElementById('placementValue').innerHTML = calculatePlacementScore(user) + '<small>/100</small>';
+document.getElementById('branchValue').textContent = `${user.branch} - ${user.roll}`;
+
+// CGPA Trend Chart
+new Chart(document.getElementById('cgpaChart'), {
+  type: 'line',
+  data: {
+    labels: user.cgpaHistory.map((_, i) => `Sem ${i + 1}`),
+    datasets: [{
+      label: 'CGPA',
+      data: user.cgpaHistory,
+      borderColor: '#4f46e5',
+      backgroundColor: 'rgba(79,70,229,0.1)',
+      tension: 0.4,
+      fill: true
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 10 } } }
+});
+
+// Subject Performance Chart
+new Chart(document.getElementById('subjectChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(user.subjects),
+    datasets: [{
+      label: 'Marks',
+      data: Object.values(user.subjects),
+      backgroundColor: '#6366f1'
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+});
+
+// Upcoming Tasks
+const tasks = (user.tasks || []).filter(t => !t.completed).slice(0, 5);
+if (tasks.length > 0) {
+  document.getElementById('upcomingTasks').innerHTML = tasks.map(t =>
+    `<div class="task-item"><div class="task-meta"><strong>${t.title}</strong><div class="task-date">${t.date}</div></div></div>`
+  ).join('');
+}
+</script>
+</body>
+</html>
